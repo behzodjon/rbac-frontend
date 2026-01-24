@@ -3,6 +3,10 @@
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Loader2, Plus, Pencil, Trash2, Shield } from 'lucide-react';
 
 export default function RolesPage() {
   const { can, isLoading } = useAuth();
@@ -17,7 +21,7 @@ export default function RolesPage() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -26,71 +30,70 @@ export default function RolesPage() {
     return null;
   }
 
+  const roles = [
+    { 
+      name: 'Admin', 
+      description: 'All permissions granted', 
+      badge: 'Full Access',
+      badgeVariant: 'default' as const
+    },
+    { 
+      name: 'Manager', 
+      description: 'User management permissions', 
+      badge: 'Limited Access',
+      badgeVariant: 'secondary' as const
+    },
+    { 
+      name: 'User', 
+      description: 'Dashboard access only', 
+      badge: 'Basic Access',
+      badgeVariant: 'outline' as const
+    },
+  ];
+
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Roles</h1>
+        <h1 className="text-2xl font-bold">Roles</h1>
         {can('create-role') && (
-          <button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700">
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
             Add Role
-          </button>
+          </Button>
         )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-gray-800">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Admin</h3>
-            <span className="rounded-full bg-purple-100 px-2 py-1 text-xs font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
-              Full Access
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">All permissions granted</p>
-          <div className="mt-4 flex gap-2">
-            {can('edit-role') && (
-              <button className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400">Edit</button>
-            )}
-            {can('delete-role') && (
-              <button className="text-sm text-red-600 hover:text-red-800 dark:text-red-400">Delete</button>
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-gray-800">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Manager</h3>
-            <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300">
-              Limited Access
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">User management permissions</p>
-          <div className="mt-4 flex gap-2">
-            {can('edit-role') && (
-              <button className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400">Edit</button>
-            )}
-            {can('delete-role') && (
-              <button className="text-sm text-red-600 hover:text-red-800 dark:text-red-400">Delete</button>
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-gray-800">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">User</h3>
-            <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300">
-              Basic Access
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Dashboard access only</p>
-          <div className="mt-4 flex gap-2">
-            {can('edit-role') && (
-              <button className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400">Edit</button>
-            )}
-            {can('delete-role') && (
-              <button className="text-sm text-red-600 hover:text-red-800 dark:text-red-400">Delete</button>
-            )}
-          </div>
-        </div>
+        {roles.map((role) => (
+          <Card key={role.name} className="transition-shadow hover:shadow-lg">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">{role.name}</CardTitle>
+                </div>
+                <Badge variant={role.badgeVariant}>{role.badge}</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="mb-4">{role.description}</CardDescription>
+              <div className="flex gap-2">
+                {can('edit-role') && (
+                  <Button variant="outline" size="sm">
+                    <Pencil className="mr-2 h-3 w-3" />
+                    Edit
+                  </Button>
+                )}
+                {can('delete-role') && (
+                  <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                    <Trash2 className="mr-2 h-3 w-3" />
+                    Delete
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </div>
   );
