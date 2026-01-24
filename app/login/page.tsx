@@ -12,7 +12,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 
@@ -32,16 +31,12 @@ function LoginForm() {
     try {
       const response = await api.login(email, password);
       if (response.success) {
-        // Set cookie for middleware (httpOnly would be better in production)
-        document.cookie = `token=${response.data.token}; path=/; max-age=86400`;
-
         const redirect = searchParams.get("redirect") || "/dashboard";
         router.push(redirect);
         router.refresh();
       }
-    } catch (err: unknown) {
-      const error = err as { message?: string };
-      setError(error.message || "Invalid credentials");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid credentials");
     } finally {
       setIsLoading(false);
     }
@@ -97,13 +92,6 @@ function LoginForm() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="flex flex-col text-center text-sm text-muted-foreground">
-        <p>Test accounts:</p>
-        <p className="mt-1">
-          admin@example.com | manager@example.com | user@example.com
-        </p>
-        <p>Password: password</p>
-      </CardFooter>
     </Card>
   );
 }

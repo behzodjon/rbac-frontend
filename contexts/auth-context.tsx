@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef, useMemo, ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { User, MenuItem } from '@/lib/types';
 
@@ -86,20 +86,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user?.roles.includes(role) ?? false;
   };
 
+  const value = useMemo(() => ({
+    user,
+    menu,
+    isLoading,
+    isAuthenticated: !!user,
+    error,
+    login,
+    logout,
+    can,
+    hasRole,
+  }), [user, menu, isLoading, error, login, logout, can, hasRole]);
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        menu,
-        isLoading,
-        isAuthenticated: !!user,
-        error,
-        login,
-        logout,
-        can,
-        hasRole,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
