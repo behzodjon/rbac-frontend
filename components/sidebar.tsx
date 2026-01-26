@@ -48,25 +48,7 @@ export function Sidebar() {
                   <Icon className="h-4 w-4" />
                   {item.name}
                 </Link>
-                {item.children && item.children.length > 0 && (
-                  <ul className="ml-4 mt-1 space-y-1 border-l pl-4">
-                    {item.children.map((child) => (
-                      <li key={child.path}>
-                        <Link
-                          href={child.path}
-                          className={cn(
-                            "flex items-center rounded-lg px-3 py-1.5 text-sm transition-colors",
-                            pathname === child.path
-                              ? "text-primary font-medium"
-                              : "text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {child.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+
               </li>
             );
           })}
