@@ -1,3 +1,4 @@
+import axios, { AxiosError } from 'axios';
 import {
   AuthResponse,
   MenuResponse,
@@ -15,17 +16,14 @@ import {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
-class ApiError extends Error {
-  status: number;
-  data: unknown;
-
-  constructor(message: string, status: number, data?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.data = data;
-  }
-}
+const axiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+  withCredentials: true,
+});
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -44,152 +42,117 @@ function removeToken(): void {
   document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
 }
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+axiosInstance.interceptors.request.use((config) => {
   const token = getToken();
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    ...options.headers,
-  };
-
   if (token) {
-    (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
+    config.headers.Authorization = `Bearer ${token}`;
   }
+  return config;
+});
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-      credentials: 'include',
-    });
-  } catch {
-    throw new ApiError(
-      'Unable to connect to the server. Please check if the backend is running.',
-      0
-    );
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError) => {
+    if (error.response?.status === 401) {
+      removeToken();
+      error.message = 'Session expired. Please log in again.';
+    } else if (!error.response) {
+      error.message = 'Unable to connect to the server. Please check if the backend is running.';
+    } else {
+      const data = error.response.data as { message?: string };
+      error.message = data?.message || `Request failed with status ${error.response.status}`;
+    }
+    return Promise.reject(error);
   }
-
-  if (response.status === 401) {
-    removeToken();
-    throw new ApiError('Session expired. Please log in again.', 401);
-  }
-
-  let data: T;
-  try {
-    data = await response.json();
-  } catch {
-    throw new ApiError('Invalid response from server', response.status);
-  }
-
-  if (!response.ok) {
-    const errorData = data as { message?: string };
-    throw new ApiError(
-      errorData.message || `Request failed with status ${response.status}`,
-      response.status,
-      data
-    );
-  }
-
-  return data;
-}
+);
 
 export const api = {
-  // ==================== Auth ====================
   async login(email: string, password: string): Promise<AuthResponse> {
-    const response = await request<AuthResponse>('/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
+    const { data } = await axiosInstance.post<AuthResponse>('/login', { email, password });
 
-    if (response.success && response.data.token) {
-      setToken(response.data.token);
+    if (data.success && data.data.token) {
+      setToken(data.data.token);
     }
 
-    return response;
+    return data;
   },
 
   async logout(): Promise<void> {
     try {
-      await request('/logout', { method: 'POST' });
+      await axiosInstance.post('/logout');
     } finally {
       removeToken();
     }
   },
 
   async getMe(): Promise<{ success: boolean; data: User }> {
-    return request('/me');
+    const { data } = await axiosInstance.get('/me');
+    return data;
   },
 
   async getMenu(): Promise<MenuResponse> {
-    return request('/menu');
+    const { data } = await axiosInstance.get('/menu');
+    return data;
   },
 
   async getUsers(page: number = 1): Promise<PaginatedResponse<UserWithRoles>> {
-    return request(`/users?page=${page}`);
+    const { data } = await axiosInstance.get(`/users?page=${page}`);
+    return data;
   },
 
   async getUser(id: number): Promise<ApiResponse<UserWithRoles>> {
-    return request(`/users/${id}`);
+    const { data } = await axiosInstance.get(`/users/${id}`);
+    return data;
   },
 
-  async createUser(data: CreateUserRequest): Promise<ApiResponse<UserWithRoles>> {
-    return request('/users', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
+  async createUser(userData: CreateUserRequest): Promise<ApiResponse<UserWithRoles>> {
+    const { data } = await axiosInstance.post('/users', userData);
+    return data;
   },
 
-  async updateUser(id: number, data: UpdateUserRequest): Promise<ApiResponse<UserWithRoles>> {
-    return request(`/users/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
+  async updateUser(id: number, userData: UpdateUserRequest): Promise<ApiResponse<UserWithRoles>> {
+    const { data } = await axiosInstance.put(`/users/${id}`, userData);
+    return data;
   },
 
   async deleteUser(id: number): Promise<ApiResponse<null>> {
-    return request(`/users/${id}`, {
-      method: 'DELETE',
-    });
+    const { data } = await axiosInstance.delete(`/users/${id}`);
+    return data;
   },
 
   async assignUserRoles(userId: number, roles: string[]): Promise<ApiResponse<UserWithRoles>> {
-    return request(`/users/${userId}/roles`, {
-      method: 'POST',
-      body: JSON.stringify({ roles }),
-    });
+    const { data } = await axiosInstance.post(`/users/${userId}/roles`, { roles });
+    return data;
   },
 
+  // ==================== Roles ====================
   async getRoles(): Promise<ApiResponse<Role[]>> {
-    return request('/roles');
+    const { data } = await axiosInstance.get('/roles');
+    return data;
   },
 
   async getRole(id: number): Promise<ApiResponse<Role>> {
-    return request(`/roles/${id}`);
+    const { data } = await axiosInstance.get(`/roles/${id}`);
+    return data;
   },
 
-  async createRole(data: CreateRoleRequest): Promise<ApiResponse<Role>> {
-    return request('/roles', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
+  async createRole(roleData: CreateRoleRequest): Promise<ApiResponse<Role>> {
+    const { data } = await axiosInstance.post('/roles', roleData);
+    return data;
   },
 
-  async updateRole(id: number, data: UpdateRoleRequest): Promise<ApiResponse<Role>> {
-    return request(`/roles/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
+  async updateRole(id: number, roleData: UpdateRoleRequest): Promise<ApiResponse<Role>> {
+    const { data } = await axiosInstance.put(`/roles/${id}`, roleData);
+    return data;
   },
 
   async deleteRole(id: number): Promise<ApiResponse<null>> {
-    return request(`/roles/${id}`, {
-      method: 'DELETE',
-    });
+    const { data } = await axiosInstance.delete(`/roles/${id}`);
+    return data;
   },
 
   async getPermissions(): Promise<ApiResponse<Permission[]>> {
-    return request('/permissions');
+    const { data } = await axiosInstance.get('/permissions');
+    return data;
   },
 };
