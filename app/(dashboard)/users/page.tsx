@@ -1,7 +1,6 @@
 'use client';
 
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,15 +19,15 @@ import { UserWithRoles } from '@/lib/types';
 import { UserFormDialog } from '@/components/user-form-dialog';
 import { toast } from 'sonner';
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
+import { ProtectedRoute } from '@/components/protected-route';
 
 export default function UsersPage() {
-  const { can, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-  
+  const { can } = useAuth();
+
   const [users, setUsers] = useState<UserWithRoles[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Dialog states
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -49,16 +48,8 @@ export default function UsersPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && !can('view-users')) {
-      router.push('/unauthorized');
-    }
-  }, [authLoading, can, router]);
-
-  useEffect(() => {
-    if (!authLoading && can('view-users')) {
-      fetchUsers();
-    }
-  }, [authLoading, can, fetchUsers]);
+    fetchUsers();
+  }, [fetchUsers]);
 
   const handleCreate = () => {
     setSelectedUser(null);
@@ -91,20 +82,9 @@ export default function UsersPage() {
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!can('view-users')) {
-    return null;
-  }
-
   return (
-    <div>
+    <ProtectedRoute permission="view-users">
+      <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Users</h1>
         {can('create-user') && (
@@ -211,6 +191,7 @@ export default function UsersPage() {
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
       />
-    </div>
+      </div>
+    </ProtectedRoute>
   );
 }

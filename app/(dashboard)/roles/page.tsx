@@ -1,7 +1,6 @@
 'use client';
 
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,15 +11,15 @@ import { Role } from '@/lib/types';
 import { RoleFormDialog } from '@/components/role-form-dialog';
 import { toast } from 'sonner';
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
+import { ProtectedRoute } from '@/components/protected-route';
 
 export default function RolesPage() {
-  const { can, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-  
+  const { can } = useAuth();
+
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Dialog states
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -41,16 +40,8 @@ export default function RolesPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && !can('view-roles')) {
-      router.push('/unauthorized');
-    }
-  }, [authLoading, can, router]);
-
-  useEffect(() => {
-    if (!authLoading && can('view-roles')) {
-      fetchRoles();
-    }
-  }, [authLoading, can, fetchRoles]);
+    fetchRoles();
+  }, [fetchRoles]);
 
   const handleCreate = () => {
     setSelectedRole(null);
@@ -90,20 +81,9 @@ export default function RolesPage() {
     return { label: 'Basic Access', variant: 'outline' };
   };
 
-  if (authLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!can('view-roles')) {
-    return null;
-  }
-
   return (
-    <div>
+    <ProtectedRoute permission="view-roles">
+      <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Roles</h1>
         {can('create-role') && (
@@ -199,6 +179,7 @@ export default function RolesPage() {
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
       />
-    </div>
+      </div>
+    </ProtectedRoute>
   );
 }
